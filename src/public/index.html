@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- <meta http-equiv="refresh" content="2"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="./script.js" defer></script>
+    <style>
+        .success-msg{
+            color: green;
+            font-size: 12px;
+            font-weight : 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="w-full min-h-screen flex justify-center items-center">
+        <form id="form" class="w-[300px] p-4 border border-grey-100 rounded-md shadow-md flex flex-col gap-3">
+            <h1 class="text-xl font-bold text-center">URL Shortener</h1>
+            <div class="flex flex-col gap-1">
+                <label for="url">Enter URL:</label>
+                <input type="url" name="url" class="w-full border border-grey-100 outline-none px-2 py-1" />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="shortUrl">Enter Short Code:</label>
+                <input type="text" name="shortUrl" class="w-full border border-grey-100 outline-none px-2 py-1" />
+            </div>
+            <button type="submit" id="form-btn" class="bg-[blue] px-2 py-1 rounded-md text-white">
+                Shortener
+            </button>
+            <h2 class="text-center">Shortened URLs</h2>
+        </form>
+    </div>
+</body>
+</html>
