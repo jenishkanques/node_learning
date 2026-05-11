@@ -35,7 +35,6 @@ const serveFile = async (res, filePath, type) => {
 //     }
 // };
 
-
 //! read file
 const getFile = async () => {
     try {
@@ -55,6 +54,19 @@ const saveFile = async (links) => {
     await writeFile(filePath, JSON.stringify(links), 'utf-8');
 };
 
+const getRequestBody = (req) => {
+    return new Promise((resolve, reject) => {
+        let body = '';
+        req.on('data', (chunk) => {
+            body += chunk.toString();
+        });
+        req.on('end', () => {
+            resolve(body);
+        });
+        req.on('error', (err) => reject(err));
+    });
+};
+
 //! create server
 const server = createServer(async (req, res) => {
     if (req.method === 'GET') {
@@ -65,9 +77,19 @@ const server = createServer(async (req, res) => {
         } else if (req.url === '/data') {
             serveFile(res, path.join('src', 'public', 'data', 'index.html'), 'text/html');
         } else if (req.url === '/data/script.js') {
-                serveFile(res, path.join('src', 'public', 'data', 'script.js'), 'text/javascript');
-        } 
-    
+            serveFile(res, path.join('src', 'public', 'data', 'script.js'), 'text/babel');
+        }
+    }
+    if (req.url === '/data/list') {
+        getFile()
+            .then((data) => {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: true, message: 'Data fetched successfully', data }));
+            })
+            .catch((err) => {
+                res.writeHead(500, { 'Content-Type': 'text/plain' });
+                res.end(JSON.stringify({ success: false, message: 'Error fetching data' }));
+            });
     }
     if (req.method === 'POST') {
         if (req.url === '/shortener') {
@@ -110,6 +132,69 @@ const server = createServer(async (req, res) => {
                     );
                 });
             } catch (err) {}
+        }
+    }
+
+    if (req.method === 'DELETE') {
+        const url = new URL(req.url, `http://${req.headers.host}`);
+
+        if (url.pathname === '/data/delete') {
+            try {
+                const shortUrl = url.searchParams.get('shortUrl');
+                const data = await getFile();
+
+                if (!data[shortUrl]) {
+                    res.writeHead(404, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, message: 'Not found' }));
+                }
+
+                delete data[shortUrl];
+                await saveFile(data);
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: true, message: 'Item deleted successfully' }));
+            } catch (err) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, message: 'Error deleting item' }));
+            }
+        }
+    }
+
+    if (req.method === 'PUT') {
+        const url = new URL(req.url, `http://${req.headers.host}`);
+        if (url.pathname === '/data/update') {
+            try {
+                const body = await getRequestBody(req);
+                const shortUrl = url.searchParams.get('shortUrl');
+                const data = await getFile();
+                const { url: newUrl, shortUrl: newShortUrl } = JSON.parse(body);
+
+                if (!data[shortUrl]) {
+                    res.writeHead(404, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: false, message: 'Not found' }));
+                }
+
+                const result = Object.entries(data).map(([key, value]) => ({ key, value }));
+
+                const index = result.findIndex((e) => e.key === shortUrl);
+
+                result.splice(index, 1, { key: newShortUrl, value: newUrl });
+                const updatedData = result.reduce((acc, { key, value }) => {
+                    acc[key] = value;
+                    return acc;
+                }, {});
+
+                await saveFile(updatedData);
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: true, message: 'Item updated successfully' }));
+
+                // delete data[shortUrl];
+                // await saveFile(data);
+                // res.writeHead(200, { 'Content-Type': 'application/json' });
+                // res.end(JSON.stringify({ success: true, message: 'Item deleted successfully' }));
+            } catch (err) {
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, message: 'Error deleting item' }));
+            }
         }
     }
 });
